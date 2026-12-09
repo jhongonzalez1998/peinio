@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Award,
   CalendarCheck,
@@ -9,7 +10,6 @@ import {
   ChevronRight,
   ExternalLink,
   Layers,
-  Scissors,
   ShieldCheck,
   Sparkles,
   Users,
@@ -34,12 +34,10 @@ export default function LandingPage() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/85 dark:border-white/10 dark:bg-zinc-950/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-lg shadow-blue-600/25">
-              <Scissors className="h-5 w-5" />
-            </div>
+            <Image src="/brand/svg/isotipo.svg" alt="Peinio" width={40} height={40} priority className="h-9 w-9 rounded-xl shadow-lg shadow-blue-600/25" />
             <div>
               <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                EVORA
+                Peinio
               </span>
               <span className="ml-2 hidden rounded-full border border-blue-500/20 bg-blue-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-blue-700 dark:border-white/15 dark:bg-white/5 dark:text-zinc-400 sm:inline-block">
                 Prototipo SaaS
@@ -103,7 +101,7 @@ export default function LandingPage() {
                 Administra tu negocio, equipo y reservas en un solo lugar.
               </h1>
               <p className="mt-4 max-w-2xl text-base text-slate-600 dark:text-zinc-300 sm:text-lg">
-                Con <strong className="text-blue-600 dark:text-blue-400">EVORA</strong>{" "}
+                Con <strong className="text-blue-600 dark:text-blue-400">Peinio</strong>{" "}
                 cada negocio adapta su perfil, elige un plan según su cantidad de
                 profesionales, personaliza permisos por usuario y ofrece a sus
                 clientes reservas en segundos{" "}
@@ -272,7 +270,7 @@ export default function LandingPage() {
             Todo lo que necesitas para operar hoy y crecer mañana
           </h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-zinc-400 sm:text-base">
-            Diseñado modularmente en EVORA para agregar funciones nuevas (caja,
+            Diseñado modularmente en Peinio para agregar funciones nuevas (caja,
             inventario, comisiones o WhatsApp) sin rehacer la aplicación.
           </p>
         </div>
@@ -451,7 +449,7 @@ export default function LandingPage() {
       <footer className="mt-auto border-t border-slate-200 dark:border-white/10 py-8 text-center text-xs text-slate-500 dark:text-zinc-500">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6">
           <p>
-            EVORA · Prototipo visual interactivo (datos guardados localmente en
+            Peinio · Prototipo visual interactivo (datos guardados localmente en
             tu navegador).
           </p>
           <div className="flex items-center gap-4">

@@ -22,7 +22,7 @@ import {
   PLAN_DEFINITIONS,
 } from "@/data/seed";
 
-const STORAGE_KEY = "evora_prototype_v2";
+const STORAGE_KEY = "peinio_prototype_v2";
 
 interface CreateBusinessInput {
   name: string;

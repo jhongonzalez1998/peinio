@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Award,
   Calendar,
@@ -287,7 +288,7 @@ export default function BusinessPanelPage() {
   if (!hydrated) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 flex items-center justify-center text-sm text-slate-500 dark:text-zinc-400">
-        Cargando panel EVORA...
+        Cargando panel Peinio...
       </div>
     );
   }
@@ -329,7 +330,7 @@ export default function BusinessPanelPage() {
             <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3">
               <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-blue-600/15 px-2.5 py-0.5 font-semibold text-blue-700 dark:text-blue-300">
                 <Sparkles className="h-3 w-3" />
-                EVORA · Simulador
+                Peinio · Simulador
               </span>
 
               <label className="flex items-center justify-between sm:justify-start gap-2 text-slate-700 dark:text-zinc-300">
@@ -399,10 +400,10 @@ export default function BusinessPanelPage() {
             <div className="flex items-center gap-3 min-w-0">
               <Link
                 href="/"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/20"
-                title="Volver a EVORA"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-md shadow-blue-600/20"
+                title="Volver a Peinio"
               >
-                <Scissors className="h-5 w-5" />
+                <Image src="/brand/svg/isotipo.svg" alt="Peinio" width={40} height={40} priority className="h-10 w-10 rounded-xl" />
               </Link>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -419,7 +420,7 @@ export default function BusinessPanelPage() {
                   </span>
                 </div>
                 <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
-                  EVORA ·{" "}
+                  Peinio ·{" "}
                   <span className="text-slate-800 dark:text-zinc-200 font-medium">
                     {activeActor.name}
                   </span>{" "}
@@ -1366,7 +1367,7 @@ export default function BusinessPanelPage() {
                       }
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-zinc-950 dark:text-white"
                     >
-                      <option value="blue">Azul EVORA</option>
+                      <option value="blue">Azul Peinio</option>
                       <option value="obsidian">Obsidiana & Azul</option>
                       <option value="amber">Ámbar Clásico</option>
                       <option value="rose">Rosa Salón</option>

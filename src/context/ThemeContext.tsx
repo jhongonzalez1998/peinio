@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useSyncExternalStore } fro
 
 export type ThemeMode = "light" | "dark";
 
-const THEME_KEY = "evora_theme_v1";
+const THEME_KEY = "peinio_theme_v1";
 let currentTheme: ThemeMode | null = null;
 const themeListeners = new Set<() => void>();
 

@@ -2,8 +2,9 @@
 
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, Scissors, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, Sparkles } from "lucide-react";
 import { INDUSTRY_PRESETS, PLAN_DEFINITIONS } from "@/data/seed";
 import { IndustryType, PlanId } from "@/types/app";
 import { useAppStore } from "@/context/AppStoreContext";
@@ -62,18 +63,16 @@ function OnboardingForm() {
             className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-blue-600 dark:text-zinc-400 dark:hover:text-white transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
-            Volver a EVORA
+            Volver a Peinio
           </Link>
           <ThemeToggle />
         </div>
 
         <div className="mt-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/20">
-            <Scissors className="h-5 w-5" />
-          </div>
+          <Image src="/brand/svg/isotipo.svg" alt="Peinio" width={40} height={40} priority className="h-10 w-10 rounded-xl shadow-md shadow-blue-600/20" />
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Crea el perfil de tu negocio en EVORA
+              Crea el perfil de tu negocio en Peinio
             </h1>
             <p className="text-sm text-slate-600 dark:text-zinc-400">
               En menos de 1 minuto tendrás tu panel listo y tu enlace de
@@ -266,7 +265,7 @@ function OnboardingForm() {
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-600/20"
           >
             <Sparkles className="h-4 w-4" />
-            Crear mi negocio y abrir Panel EVORA
+            Crear mi negocio y abrir Panel Peinio
           </button>
         </form>
       </div>

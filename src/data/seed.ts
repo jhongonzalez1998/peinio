@@ -59,7 +59,7 @@ export const PLAN_DEFINITIONS: Record<PlanId, PlanDefinition> = {
     maxStaff: 3,
     badge: "Sin tarjeta",
     description:
-      "Evalúa EVORA completo durante 15 días sin costo antes de elegir tu plan.",
+      "Evalúa Peinio completo durante 15 días sin costo antes de elegir tu plan.",
     includesLoyalty: true,
     includesCustomPermissions: true,
     features: [

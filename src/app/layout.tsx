@@ -4,7 +4,7 @@ import { AppStoreProvider } from "@/context/AppStoreContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 
 export const metadata: Metadata = {
-  title: "PEINIO | Plataforma SaaS para Barberías, Peluquerías y Salones",
+  title: "Peinio | Plataforma SaaS para Barberías, Peluquerías y Salones",
   description:
     "Agenda inteligente, permisos por usuario, tarjetas de fidelización y reservas online sin registro para barberías, peluquerías y centros de estética.",
 };
