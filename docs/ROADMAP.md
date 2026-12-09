@@ -34,10 +34,17 @@ Opciones: WhatsApp Cloud API (Meta, plantillas aprobadas) o Twilio.
 Requiere cuenta de Meta Business y número verificado. Un cron (Supabase
 Edge Function programada o Vercel Cron) enviaría 24 h y 2 h antes.
 
-## 3. Cobro de suscripciones
+## 3. Cobro de suscripciones con PagoPlux
 
-Ecuador: PayPhone o Kushki; internacional: Stripe. Webhook que actualiza
-`businesses.plan` y bloquea el panel cuando vence `trial_ends_at`.
+Decisión: usar **PagoPlux** (cuenta ya activa, soporta pagos recurrentes).
+
+- Botón de pago de PagoPlux en el panel para elegir plan (modo recurrente).
+- Webhook de PagoPlux → función del servidor (Supabase Edge Function o ruta de
+  Next) que actualiza `businesses.plan` y la fecha de vencimiento.
+- PagoPlux no firma el webhook: proteger con Basic auth / token secreto en la
+  URL, verificar monto y plan, e ignorar notificaciones repetidas.
+- Bloquear el panel cuando vence `trial_ends_at` o el pago no se renueva.
+- Necesario: documentación de integración de PagoPlux y credenciales de sandbox.
 
 ## 4. Deuda técnica
 
