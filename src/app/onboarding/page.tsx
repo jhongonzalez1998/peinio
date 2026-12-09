@@ -14,7 +14,10 @@ function OnboardingForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialPlanParam = searchParams.get("plan") as PlanId | null;
-  const { createBusiness } = useAppStore();
+  const { createBusiness, createBusinessCloud, cloudStatus } = useAppStore();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const useCloud = cloudStatus !== "disabled";
 
   const [industry, setIndustry] = useState<IndustryType>("barberia");
   const [plan, setPlan] = useState<PlanId>(
@@ -37,10 +40,10 @@ function OnboardingForm() {
     setFirstServiceName(INDUSTRY_PRESETS[newInd].sampleServices[0]);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !ownerName.trim()) return;
-    createBusiness({
+    const input = {
       name,
       industry,
       plan,
@@ -50,8 +53,25 @@ function OnboardingForm() {
       firstServiceName,
       firstServicePrice,
       firstServiceDuration,
-    });
-    router.push("/panel");
+    };
+    if (!useCloud) {
+      createBusiness(input);
+      router.push("/panel");
+      return;
+    }
+    if (cloudStatus === "signed-out") {
+      router.push("/login?next=/onboarding");
+      return;
+    }
+    setSaving(true);
+    setSaveError("");
+    try {
+      await createBusinessCloud(input);
+      router.push("/panel");
+    } catch (err) {
+      setSaveError((err as Error).message);
+      setSaving(false);
+    }
   };
 
   return (
@@ -260,12 +280,23 @@ function OnboardingForm() {
             </div>
           </div>
 
+          {saveError && (
+            <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">
+              {saveError}
+            </p>
+          )}
+          {useCloud && cloudStatus === "signed-out" && (
+            <p className="text-center text-xs text-slate-500 dark:text-zinc-400">
+              Al continuar te pediremos iniciar sesión o crear tu cuenta.
+            </p>
+          )}
           <button
             type="submit"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-600/20"
+            disabled={saving}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-600/20 disabled:opacity-60"
           >
             <Sparkles className="h-4 w-4" />
-            Crear mi negocio y abrir Panel Peinio
+            {saving ? "Creando tu negocio…" : "Crear mi negocio y abrir Panel Peinio"}
           </button>
         </form>
       </div>

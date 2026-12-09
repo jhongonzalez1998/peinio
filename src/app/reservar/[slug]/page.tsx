@@ -21,7 +21,11 @@ import { formatLocalDate, INDUSTRY_PRESETS } from "@/data/seed";
 import { LoyaltyCardVisual } from "@/components/LoyaltyCardVisual";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Appointment, ClientProfile } from "@/types/app";
+import { usePortal } from "@/lib/usePortal";
+import { bookCloud, friendlyError, loyaltyByPhoneCloud } from "@/lib/supabase/cloud";
 import {
+  getAvailableStaff,
+  getSlots,
   formatDateLong,
   isBusinessOpen,
   nextOpenDates,
@@ -32,13 +36,11 @@ import {
 export default function ClientBookingPortalPage() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug;
-  const {
-    state,
-    hydrated,
-    getAvailableStaffForSlot,
-    getSlotsForDate,
-    createAppointment,
-  } = useAppStore();
+  const { createAppointment } = useAppStore();
+  const portal = usePortal(slug);
+  const state = portal.state;
+  const hydrated = portal.ready;
+  const isCloud = portal.source === "cloud";
 
   const business = useMemo(
     () => state.businesses.find((b) => b.slug === slug) || state.businesses[0],
@@ -69,7 +71,12 @@ export default function ClientBookingPortalPage() {
 
   // Loyalty lookup state
   const [lookupPhone, setLookupPhone] = useState("");
-  const foundClient = useMemo(() => {
+  const [cloudLoyalty, setCloudLoyalty] = useState<{
+    phone: string;
+    name: string;
+    stamps: number;
+  } | null>(null);
+  const demoFoundClient = useMemo(() => {
     const clean = lookupPhone.replace(/\s+/g, "");
     if (!clean) return null;
     return (
@@ -80,6 +87,21 @@ export default function ClientBookingPortalPage() {
       ) || null
     );
   }, [lookupPhone, state.clients, business.id]);
+  const foundClient = isCloud
+    ? cloudLoyalty && cloudLoyalty.phone === lookupPhone.replace(/\s+/g, "")
+      ? cloudLoyalty
+      : null
+    : demoFoundClient;
+  const handleLookupChange = (value: string) => {
+    setLookupPhone(value);
+    const clean = value.replace(/\s+/g, "");
+    if (isCloud && clean.length >= 7) {
+      loyaltyByPhoneCloud(business.id, clean)
+        .then((r) => setCloudLoyalty(r ? { ...r, phone: clean } : null))
+        .catch(() => setCloudLoyalty(null));
+    }
+  };
+  const [booking, setBooking] = useState(false);
 
   const activeService =
     services.find((s) => s.id === selectedServiceId) || services[0];
@@ -87,7 +109,7 @@ export default function ClientBookingPortalPage() {
   const quickDates = useMemo(() => nextOpenDates(business, 7), [business]);
   const isOpenDay = isBusinessOpen(business, selectedDate);
 
-  const slotsWithAvailability = getSlotsForDate({
+  const slotsWithAvailability = getSlots(state, {
     businessId: business.id,
     date: selectedDate,
     durationMin: activeService?.durationMin ?? 40,
@@ -101,7 +123,7 @@ export default function ClientBookingPortalPage() {
     return match?.available || [];
   }, [selectedTime, slotsWithAvailability]);
 
-  const handleConfirmBooking = (e: React.FormEvent) => {
+  const handleConfirmBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
       !activeService ||
@@ -112,12 +134,12 @@ export default function ClientBookingPortalPage() {
     ) {
       return;
     }
-    const stillFree = getAvailableStaffForSlot(
-      business.id,
-      selectedDate,
-      selectedTime,
-      activeService.durationMin
-    ).some((m) => m.id === selectedStaffId);
+    const stillFree = getAvailableStaff(state, {
+      businessId: business.id,
+      date: selectedDate,
+      time: selectedTime,
+      durationMin: activeService.durationMin,
+    }).some((m) => m.id === selectedStaffId);
     if (!stillFree) {
       setBookingError(
         "Ese horario acaba de ocuparse. Elige otro, por favor."
@@ -127,6 +149,61 @@ export default function ClientBookingPortalPage() {
       return;
     }
     setBookingError("");
+    if (isCloud) {
+      setBooking(true);
+      try {
+        const token = await bookCloud({
+          businessId: business.id,
+          serviceId: activeService.id,
+          staffId: selectedStaffId,
+          date: selectedDate,
+          time: selectedTime,
+          name: clientName,
+          phone: clientPhone,
+          notes,
+        });
+        const loyalty = await loyaltyByPhoneCloud(
+          business.id,
+          clientPhone.replace(/\s+/g, "")
+        ).catch(() => null);
+        setConfirmedResult({
+          appointment: {
+            id: token,
+            businessId: business.id,
+            serviceId: activeService.id,
+            staffId: selectedStaffId,
+            clientId: "",
+            clientName,
+            clientPhone,
+            date: selectedDate,
+            time: selectedTime,
+            durationMin: activeService.durationMin,
+            price: activeService.price,
+            status: "confirmed",
+            publicToken: token,
+          },
+          client: {
+            id: "",
+            businessId: business.id,
+            name: clientName,
+            phone: clientPhone,
+            notes: "",
+            visitsCount: 0,
+            stamps: loyalty?.stamps ?? 0,
+            redeemedRewards: 0,
+            lastVisit: "",
+          },
+        });
+        portal.refresh();
+      } catch (err) {
+        setBookingError(friendlyError(err));
+        setSelectedTime("");
+        setSelectedStaffId("");
+      } finally {
+        setBooking(false);
+      }
+      return;
+    }
     const res = createAppointment({
       businessId: business.id,
       serviceId: activeService.id,
@@ -155,9 +232,9 @@ export default function ClientBookingPortalPage() {
     );
   }
 
-  const demoClientsForBusiness = state.clients.filter(
-    (c) => c.businessId === business.id
-  );
+  const demoClientsForBusiness = isCloud
+    ? []
+    : state.clients.filter((c) => c.businessId === business.id);
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 pb-16 transition-colors">
@@ -332,19 +409,21 @@ export default function ClientBookingPortalPage() {
                   Agendar otro turno
                 </button>
                 <Link
-                  href={`/cita/${confirmedResult.appointment.id}`}
+                  href={`/cita/${confirmedResult.appointment.publicToken ?? confirmedResult.appointment.id}`}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-500"
                 >
                   <Calendar className="h-3.5 w-3.5" />
                   Gestionar mi cita (cancelar o cambiar)
                 </Link>
-                <Link
-                  href="/panel"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-zinc-200 dark:hover:bg-white/10"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Ver en el panel (demo)
-                </Link>
+                {!isCloud && (
+                  <Link
+                    href="/panel"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-zinc-200 dark:hover:bg-white/10"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Ver en el panel (demo)
+                  </Link>
+                )}
               </div>
             </div>
           ) : (
@@ -589,9 +668,12 @@ export default function ClientBookingPortalPage() {
 
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-600/20"
+                    disabled={booking}
+                    className="w-full rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-600/20 disabled:opacity-60"
                   >
-                    Confirmar turno · {selectedDate} a las {selectedTime}
+                    {booking
+                      ? "Reservando…"
+                      : `Confirmar turno · ${formatDateLong(selectedDate)} a las ${selectedTime}`}
                   </button>
                 </section>
               )}
@@ -614,7 +696,7 @@ export default function ClientBookingPortalPage() {
                   <Search className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
                   <input
                     value={lookupPhone}
-                    onChange={(e) => setLookupPhone(e.target.value)}
+                    onChange={(e) => handleLookupChange(e.target.value)}
                     placeholder="Ej: 3005551020"
                     className="w-full bg-transparent text-sm text-slate-900 focus:outline-none dark:text-white"
                   />
@@ -630,7 +712,7 @@ export default function ClientBookingPortalPage() {
                     <button
                       key={c.id}
                       type="button"
-                      onClick={() => setLookupPhone(c.phone)}
+                      onClick={() => handleLookupChange(c.phone)}
                       className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-zinc-300 dark:hover:bg-white/10"
                     >
                       {c.name} ({c.phone})

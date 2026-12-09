@@ -72,8 +72,8 @@ export default function LandingPage() {
               href="/panel"
               className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 transition-colors sm:px-3.5 sm:text-sm"
             >
-              <span className="sm:hidden">Panel</span>
-              <span className="hidden sm:inline">Demo Panel</span>
+              <span className="sm:hidden">Entrar</span>
+              <span className="hidden sm:inline">Iniciar sesión</span>
             </Link>
             <Link
               href="/onboarding"

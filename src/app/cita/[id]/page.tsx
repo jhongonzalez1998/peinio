@@ -14,11 +14,12 @@ import {
   RefreshCw,
   XCircle,
 } from "lucide-react";
-import { useAppStore } from "@/context/AppStoreContext";
+import { useManagedAppointment } from "@/lib/useManagedAppointment";
 import { formatLocalDate } from "@/data/seed";
 import {
   dayOfWeek,
   formatDateLong,
+  getSlots,
   nextOpenDates,
   toMinutes,
   WEEKDAYS,
@@ -31,18 +32,10 @@ const card =
 
 export default function ManageAppointmentPage() {
   const params = useParams<{ id: string }>();
-  const {
-    state,
-    hydrated,
-    getSlotsForDate,
-    rescheduleAppointment,
-    updateAppointmentStatus,
-  } = useAppStore();
-
-  const apt = state.appointments.find((a) => a.id === params?.id);
-  const business = state.businesses.find((b) => b.id === apt?.businessId);
-  const service = state.services.find((s) => s.id === apt?.serviceId);
-  const staff = state.staff.find((s) => s.id === apt?.staffId);
+  const managed = useManagedAppointment(params?.id);
+  const { apt, business, serviceName, staffName } = managed;
+  const hydrated = managed.ready;
+  const [busy, setBusy] = useState(false);
 
   const [mode, setMode] = useState<"view" | "reschedule" | "confirmCancel">("view");
   const [date, setDate] = useState(formatLocalDate(0));
@@ -86,7 +79,7 @@ export default function ManageAppointmentPage() {
     !isPast && (apt.status === "confirmed" || apt.status === "pending");
 
   // Prioriza al mismo especialista; si no está libre, cualquiera.
-  const slots = getSlotsForDate({
+  const slots = getSlots(managed.scheduleState, {
     businessId: business.id,
     date,
     durationMin: apt.durationMin,
@@ -94,9 +87,11 @@ export default function ManageAppointmentPage() {
     onlyFuture: true,
   }).filter((s) => s.staff.length > 0);
 
-  const handlePick = (time: string, staffIds: string[]) => {
-    const keep = staffIds.includes(apt.staffId) ? apt.staffId : undefined;
-    const res = rescheduleAppointment(apt.id, date, time, keep);
+  const handlePick = async (time: string, staffIds: string[]) => {
+    const keep = staffIds.includes(apt.staffId) ? apt.staffId : staffIds[0];
+    setBusy(true);
+    const res = await managed.reschedule(date, time, keep);
+    setBusy(false);
     if (res.ok) {
       setMode("view");
       setMessage({ ok: true, text: "¡Listo! Tu cita fue reprogramada." });
@@ -159,8 +154,8 @@ export default function ManageAppointmentPage() {
           <div className="flex items-center gap-3">
             <CheckCircle2 className="h-4 w-4 text-blue-600" />
             <span>
-              {service?.name ?? "Servicio"}
-              {staff ? ` con ${staff.name}` : ""} · ${apt.price}
+              {serviceName ?? "Servicio"}
+              {staffName ? ` con ${staffName}` : ""} · ${apt.price}
             </span>
           </div>
           {business.address && (
@@ -207,10 +202,17 @@ export default function ManageAppointmentPage() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  updateAppointmentStatus(apt.id, "cancelled");
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  const res = await managed.cancel();
+                  setBusy(false);
                   setMode("view");
-                  setMessage({ ok: true, text: "Tu cita fue cancelada." });
+                  setMessage(
+                    res.ok
+                      ? { ok: true, text: "Tu cita fue cancelada." }
+                      : { ok: false, text: res.error ?? "No se pudo cancelar." }
+                  );
                 }}
                 className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500"
               >
@@ -267,6 +269,7 @@ export default function ManageAppointmentPage() {
                   <button
                     key={s.time}
                     type="button"
+                    disabled={busy}
                     onClick={() => handlePick(s.time, s.staff.map((x) => x.id))}
                     className="rounded-xl border border-slate-200 bg-slate-50 py-2 font-mono text-xs hover:border-blue-500 dark:border-white/10 dark:bg-zinc-950"
                   >

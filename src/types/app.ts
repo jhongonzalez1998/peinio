@@ -116,6 +116,7 @@ export interface Appointment {
   paymentMethod?: PaymentMethod;
   createdAt?: string; // ISO
   reminderSentAt?: string; // ISO
+  publicToken?: string; // enlace público /cita/[token] (modo nube)
 }
 
 export type PaymentMethod = "efectivo" | "transferencia" | "tarjeta";

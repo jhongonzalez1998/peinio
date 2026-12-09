@@ -48,6 +48,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { CashTab } from "@/components/panel/CashTab";
 import { ScheduleTab } from "@/components/panel/ScheduleTab";
 import { ClientHistoryButton } from "@/components/panel/ClientHistory";
+import { PanelGate } from "@/components/panel/PanelGate";
 import { reminderMessage, whatsappLink } from "@/lib/whatsapp";
 
 type PanelTab =
@@ -106,7 +107,16 @@ export default function BusinessPanelPage() {
     getSlotsForDate,
     getAvailableStaffForSlot,
     markReminderSent,
+    mode,
+    cloudStatus,
+    cloudError,
+    cloudUserEmail,
+    syncError,
+    clearSyncError,
+    signOut,
+    reloadCloud,
   } = useAppStore();
+  const [demoChosen, setDemoChosen] = useState(false);
 
   const [tab, setTab] = useState<PanelTab>("agenda");
   const [showMobileSim, setShowMobileSim] = useState(false);
@@ -344,9 +354,31 @@ export default function BusinessPanelPage() {
     );
   }
 
+  const gate = (
+    <PanelGate
+      status={cloudStatus}
+      error={cloudError}
+      demoChosen={demoChosen}
+      onChooseDemo={() => setDemoChosen(true)}
+      onRetry={() => reloadCloud()}
+    />
+  );
+  if (
+    !(
+      cloudStatus === "disabled" ||
+      cloudStatus === "ready" ||
+      (cloudStatus === "signed-out" && demoChosen)
+    )
+  ) {
+    return gate;
+  }
+  const isCloud = mode === "cloud";
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 flex flex-col transition-colors">
-      {/* Prototype Control Strip */}
+      {/* Prototype Control Strip (solo demo) */}
+      {!isCloud && (
+        <>
       <div className="border-b border-blue-500/20 bg-blue-500/5 px-4 py-2 sm:py-2.5 sm:px-6">
         <div className="mx-auto max-w-7xl">
           {/* Mobile toggle row */}
@@ -444,6 +476,19 @@ export default function BusinessPanelPage() {
         </div>
       </div>
 
+        </>
+      )}
+      {isCloud && syncError && (
+        <div className="border-b border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs text-rose-700 dark:text-rose-300 sm:px-6">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+            <span>No se guardó un cambio: {syncError}</span>
+            <button type="button" onClick={clearSyncError} className="font-semibold underline">
+              Cerrar
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Main Header */}
       <header className="border-b border-slate-200 bg-white px-4 py-3.5 dark:border-white/10 dark:bg-zinc-950 sm:px-6 sm:py-4">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -505,14 +550,25 @@ export default function BusinessPanelPage() {
                 </>
               )}
             </button>
-            <Link
-              href="/onboarding"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-500"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Nuevo negocio</span>
-              <span className="sm:hidden">Nuevo</span>
-            </Link>
+            {isCloud ? (
+              <button
+                type="button"
+                onClick={() => signOut()}
+                title={cloudUserEmail ?? undefined}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-zinc-200 dark:hover:bg-white/10"
+              >
+                Cerrar sesión
+              </button>
+            ) : (
+              <Link
+                href="/onboarding"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-500"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Nuevo negocio</span>
+                <span className="sm:hidden">Nuevo</span>
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -879,7 +935,7 @@ export default function BusinessPanelPage() {
                                     business: activeBusiness,
                                     service: srv,
                                     staff: stf,
-                                    manageUrl: `${typeof window !== "undefined" ? window.location.origin : ""}/cita/${apt.id}`,
+                                    manageUrl: `${typeof window !== "undefined" ? window.location.origin : ""}/cita/${apt.publicToken ?? apt.id}`,
                                   })
                                 )}
                                 target="_blank"

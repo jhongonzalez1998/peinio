@@ -13,7 +13,16 @@
 - App instalable (PWA) con íconos de Peinio.
 - Esquema de base de datos listo: `supabase/schema.sql`.
 
-## 1. Backend con Supabase (siguiente paso)
+## 1. Backend con Supabase (en curso)
+
+Conectado: login/registro (`/login`), creación del negocio en la nube, panel con
+datos reales (sin sesión se puede ver la demo), reservas públicas y gestión de
+citas por token. Migraciones: `supabase/schema.sql` y `supabase/002_onboarding_y_portal.sql`.
+
+Pendiente: invitar al personal para que inicie sesión con su propia cuenta
+(hoy el dueño los agrega, pero ellos aún no tienen acceso).
+
+### Configuración original
 
 Necesita que tú crees la cuenta:
 

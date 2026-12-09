@@ -1,6 +1,13 @@
 "use client";
 
-import React, { createContext, useContext, useSyncExternalStore } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   Appointment,
   AppointmentStatus,
@@ -24,6 +31,25 @@ import {
   PLAN_DEFINITIONS,
 } from "@/data/seed";
 import { getAvailableStaff, getSlots, Slot } from "@/lib/schedule";
+import { cloudEnabled, getSupabase } from "@/lib/supabase/client";
+import * as cloud from "@/lib/supabase/cloud";
+
+export type StoreMode = "demo" | "cloud";
+export type CloudStatus =
+  | "disabled" // sin .env.local
+  | "checking" // revisando sesión
+  | "signed-out"
+  | "loading"
+  | "ready"
+  | "no-business" // con sesión pero sin negocio creado
+  | "error";
+
+function uid(prefix: string): string {
+  // En la nube los ids son UUID; en demo mantenemos prefijos legibles
+  return mode === "cloud" && typeof crypto !== "undefined" && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `${prefix}-${Date.now()}`;
+}
 
 const STORAGE_KEY = "peinio_prototype_v3";
 
@@ -137,6 +163,17 @@ interface AppStoreContextValue {
   setAppointmentPayment: (appointmentId: string, method: PaymentMethod) => void;
   markReminderSent: (appointmentId: string) => void;
   resetDemoData: () => void;
+  mode: StoreMode;
+  cloudStatus: CloudStatus;
+  cloudUserEmail: string | null;
+  cloudError: string | null;
+  syncError: string | null;
+  clearSyncError: () => void;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string) => Promise<{ needsConfirmation: boolean }>;
+  signOut: () => Promise<void>;
+  reloadCloud: () => Promise<void>;
+  createBusinessCloud: (input: CreateBusinessInput) => Promise<void>;
 }
 
 const AppStoreContext = createContext<AppStoreContextValue | null>(null);
@@ -167,6 +204,8 @@ const AVATAR_COLORS = [
 
 const SERVER_SNAPSHOT: AppState = createInitialState();
 let clientSnapshot: AppState | null = null;
+let cloudSnapshot: AppState | null = null;
+let mode: StoreMode = "demo";
 const listeners = new Set<() => void>();
 
 function subscribeStore(listener: () => void) {
@@ -177,6 +216,7 @@ function subscribeStore(listener: () => void) {
 }
 
 function getClientSnapshot(): AppState {
+  if (mode === "cloud" && cloudSnapshot) return cloudSnapshot;
   if (clientSnapshot !== null) return clientSnapshot;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -217,13 +257,93 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const setState = (updater: AppState | ((prev: AppState) => AppState)) => {
     const current = getClientSnapshot();
     const next = typeof updater === "function" ? updater(current) : updater;
-    clientSnapshot = next;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore storage quota errors
+    if (mode === "cloud") {
+      cloudSnapshot = next;
+    } else {
+      clientSnapshot = next;
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
     }
     listeners.forEach((fn) => fn());
+  };
+
+  /* ---------- Modo nube (Supabase) ---------- */
+  const [cloudStatus, setCloudStatus] = useState<CloudStatus>(
+    cloudEnabled ? "checking" : "disabled"
+  );
+  const [cloudUserEmail, setCloudUserEmail] = useState<string | null>(null);
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [currentMode, setCurrentMode] = useState<StoreMode>(mode);
+
+  const applyMode = (m: StoreMode, snap: AppState | null) => {
+    mode = m;
+    cloudSnapshot = snap;
+    setCurrentMode(m);
+    listeners.forEach((fn) => fn());
+  };
+
+  const loadCloud = useCallback(async (userId: string) => {
+    setCloudStatus("loading");
+    try {
+      const ws = await cloud.loadWorkspace(userId);
+      if (!ws) {
+        applyMode("demo", null);
+        setCloudStatus("no-business");
+        return;
+      }
+      applyMode("cloud", ws);
+      setCloudError(null);
+      setCloudStatus("ready");
+    } catch (e) {
+      setCloudError(cloud.friendlyError(e));
+      setCloudStatus("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    const client = getSupabase();
+    if (!client) return;
+    let cancelled = false;
+    client.auth.getSession().then(({ data }) => {
+      if (cancelled) return;
+      const user = data.session?.user;
+      setCloudUserEmail(user?.email ?? null);
+      if (user) loadCloud(user.id);
+      else setCloudStatus("signed-out");
+    });
+    const { data: sub } = client.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        setCloudUserEmail(session?.user?.email ?? null);
+        if (session?.user) loadCloud(session.user.id);
+        else {
+          applyMode("demo", null);
+          setCloudStatus("signed-out");
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+      sub.subscription.unsubscribe();
+    };
+  }, [loadCloud]);
+
+  const reloadCloud = async () => {
+    const client = getSupabase();
+    const { data } = (await client?.auth.getUser()) ?? { data: { user: null } };
+    if (data.user) await loadCloud(data.user.id);
+  };
+
+  /** Ejecuta una escritura en Supabase; si falla, avisa y recarga desde la nube. */
+  const sync = (op: () => Promise<unknown>) => {
+    if (mode !== "cloud") return;
+    op().catch((e) => {
+      setSyncError(cloud.friendlyError(e));
+      reloadCloud();
+    });
   };
 
   const activeBusiness =
@@ -259,7 +379,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const createBusiness = (input: CreateBusinessInput): Business => {
-    const id = `biz-${Date.now()}`;
+    const id = uid("biz");
     const baseSlug = slugify(input.name) || "mi-negocio";
     const slugExists = state.businesses.some((b) => b.slug === baseSlug);
     const slug = slugExists ? `${baseSlug}-${Math.floor(Math.random() * 90 + 10)}` : baseSlug;
@@ -291,7 +411,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       },
     };
 
-    const ownerId = `staff-${Date.now()}`;
+    const ownerId = uid("staff");
     const ownerMember: StaffMember = {
       id: ownerId,
       businessId: id,
@@ -316,7 +436,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     };
 
     const initialService: ServiceItem = {
-      id: `srv-${Date.now()}`,
+      id: uid("srv"),
       businessId: id,
       name: input.firstServiceName.trim() || preset.sampleServices[0],
       description: "Servicio principal del negocio.",
@@ -359,6 +479,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateLoyaltyConfig = (businessId: string, loyalty: LoyaltyConfig) => {
+    sync(() => cloud.updateBusinessCloud(businessId, { loyalty }));
     setState((prev) => ({
       ...prev,
       businesses: prev.businesses.map((b) =>
@@ -387,7 +508,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
 
     const colorIdx = state.staff.length % AVATAR_COLORS.length;
     const newMember: StaffMember = {
-      id: `staff-${Date.now()}`,
+      id: uid("staff"),
       businessId: input.businessId,
       name: input.name.trim(),
       role: input.role,
@@ -406,6 +527,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       staff: [...prev.staff, newMember],
     }));
+    sync(() => cloud.insertStaffCloud(newMember));
 
     return { ok: true };
   };
@@ -414,6 +536,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     staffId: string,
     permission: PermissionKey
   ) => {
+    const m = state.staff.find((x) => x.id === staffId);
+    if (m) {
+      const permissions = { ...m.permissions, [permission]: !m.permissions[permission] };
+      sync(() => cloud.updateStaffCloud(staffId, { permissions }));
+    }
     setState((prev) => ({
       ...prev,
       staff: prev.staff.map((s) =>
@@ -431,6 +558,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const toggleStaffActive = (staffId: string) => {
+    const m = state.staff.find((x) => x.id === staffId);
+    if (m && m.role !== "owner") sync(() => cloud.updateStaffCloud(staffId, { active: !m.active }));
     setState((prev) => ({
       ...prev,
       staff: prev.staff.map((s) =>
@@ -443,7 +572,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
 
   const addService = (input: AddServiceInput) => {
     const newService: ServiceItem = {
-      id: `srv-${Date.now()}`,
+      id: uid("srv"),
       businessId: input.businessId,
       name: input.name.trim(),
       description: input.description.trim() || "Servicio personalizado",
@@ -456,9 +585,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       services: [...prev.services, newService],
     }));
+    sync(() => cloud.insertServiceCloud(newService));
   };
 
   const toggleServiceActive = (serviceId: string) => {
+    const srv = state.services.find((x) => x.id === serviceId);
+    if (srv) sync(() => cloud.updateServiceCloud(serviceId, { active: !srv.active }));
     setState((prev) => ({
       ...prev,
       services: prev.services.map((s) =>
@@ -486,6 +618,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     getSlots(state, opts);
 
   const updateBusinessHours = (businessId: string, hours: BusinessHours) => {
+    sync(() => cloud.updateBusinessCloud(businessId, { hours }));
     setState((prev) => ({
       ...prev,
       businesses: prev.businesses.map((b) =>
@@ -498,6 +631,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     businessId,
     patch
   ) => {
+    sync(() => cloud.updateBusinessCloud(businessId, patch));
     setState((prev) => ({
       ...prev,
       businesses: prev.businesses.map((b) =>
@@ -510,6 +644,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     staffId,
     patch
   ) => {
+    sync(() => cloud.updateStaffCloud(staffId, patch));
     setState((prev) => ({
       ...prev,
       staff: prev.staff.map((m) => (m.id === staffId ? { ...m, ...patch } : m)),
@@ -517,6 +652,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateClientNotes = (clientId: string, notes: string) => {
+    sync(() => cloud.updateClientCloud(clientId, { notes }));
     setState((prev) => ({
       ...prev,
       clients: prev.clients.map((c) =>
@@ -546,6 +682,16 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     if (!target) {
       return { ok: false, error: "Ese horario ya no está disponible." };
     }
+    sync(() =>
+      cloud.updateAppointmentCloud(appointmentId, {
+        date,
+        time,
+        durationMin: apt.durationMin,
+        staffId: target.id,
+        status: apt.status === "cancelled" ? "confirmed" : apt.status,
+        reminderSentAt: undefined,
+      })
+    );
     setState((prev) => ({
       ...prev,
       appointments: prev.appointments.map((a) =>
@@ -565,6 +711,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setAppointmentPayment = (appointmentId: string, method: PaymentMethod) => {
+    sync(() => cloud.updateAppointmentCloud(appointmentId, { paymentMethod: method }));
     setState((prev) => ({
       ...prev,
       appointments: prev.appointments.map((a) =>
@@ -574,12 +721,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const markReminderSent = (appointmentId: string) => {
+    const at = new Date().toISOString();
+    sync(() => cloud.updateAppointmentCloud(appointmentId, { reminderSentAt: at }));
     setState((prev) => ({
       ...prev,
       appointments: prev.appointments.map((a) =>
-        a.id === appointmentId
-          ? { ...a, reminderSentAt: new Date().toISOString() }
-          : a
+        a.id === appointmentId ? { ...a, reminderSentAt: at } : a
       ),
     }));
   };
@@ -596,7 +743,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     );
 
     const client: ClientProfile = existingClient || {
-      id: `cli-${Date.now()}`,
+      id: uid("cli"),
       businessId: input.businessId,
       name: input.clientName.trim(),
       phone: input.clientPhone.trim(),
@@ -609,7 +756,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     };
 
     const appointment: Appointment = {
-      id: `apt-${Date.now()}`,
+      id: uid("apt"),
       businessId: input.businessId,
       serviceId: input.serviceId,
       staffId: input.staffId,
@@ -630,6 +777,18 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       clients: existingClient ? prev.clients : [...prev.clients, client],
       appointments: [...prev.appointments, appointment],
     }));
+    sync(async () => {
+      if (!existingClient) await cloud.insertClientCloud(client);
+      const token = await cloud.insertAppointmentCloud(appointment);
+      if (token) {
+        setState((prev) => ({
+          ...prev,
+          appointments: prev.appointments.map((a) =>
+            a.id === appointment.id ? { ...a, publicToken: token } : a
+          ),
+        }));
+      }
+    });
 
     return { appointment, client };
   };
@@ -638,6 +797,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     appointmentId: string,
     status: AppointmentStatus
   ) => {
+    sync(() => cloud.updateAppointmentCloud(appointmentId, { status }));
     setState((prev) => {
       const target = prev.appointments.find((a) => a.id === appointmentId);
       if (!target) return prev;
@@ -679,6 +839,18 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addStampToClient = (clientId: string) => {
+    const cl = state.clients.find((c) => c.id === clientId);
+    if (cl) {
+      const max =
+        state.businesses.find((b) => b.id === cl.businessId)?.loyalty.stampsRequired ?? 6;
+      sync(() =>
+        cloud.updateClientCloud(clientId, {
+          stamps: Math.min(cl.stamps + 1, max),
+          visits_count: cl.visitsCount + 1,
+          last_visit: formatLocalDate(0),
+        })
+      );
+    }
     setState((prev) => {
       const client = prev.clients.find((c) => c.id === clientId);
       if (!client) return prev;
@@ -714,6 +886,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         error: `Aún faltan ${req - client.stamps} sellos para canjear el premio.`,
       };
     }
+    sync(() =>
+      cloud.updateClientCloud(clientId, {
+        stamps: 0,
+        redeemed_rewards: client.redeemedRewards + 1,
+      })
+    );
     setState((prev) => ({
       ...prev,
       clients: prev.clients.map((c) =>
@@ -729,7 +907,38 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   };
 
+  const createBusinessCloud = async (input: CreateBusinessInput) => {
+    const preset = INDUSTRY_PRESETS[input.industry];
+    await cloud.createBusinessCloud({
+      name: input.name.trim(),
+      industry: input.industry,
+      plan: input.plan,
+      city: input.city.trim(),
+      phone: input.phone.trim(),
+      ownerName: input.ownerName.trim(),
+      serviceName: input.firstServiceName.trim() || preset.sampleServices[0],
+      servicePrice: input.firstServicePrice || 20,
+      serviceDuration: input.firstServiceDuration || 45,
+      tagline: preset.heroTagline,
+      loyalty: {
+        enabled: (PLAN_DEFINITIONS[input.plan] || PLAN_DEFINITIONS.prueba_15).includesLoyalty,
+        programName: `Club ${input.name.trim()}`,
+        stampsRequired: 6,
+        rewardTitle: "1 servicio clásico gratis",
+        cardTheme:
+          input.industry === "peluqueria"
+            ? "rose"
+            : input.industry === "estetica"
+              ? "emerald"
+              : "blue",
+        stampLabel: "Visita",
+      },
+    });
+    await reloadCloud();
+  };
+
   const resetDemoData = () => {
+    if (mode === "cloud") return;
     const fresh = createInitialState();
     setState(fresh);
     try {
@@ -770,6 +979,17 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         setAppointmentPayment,
         markReminderSent,
         resetDemoData,
+        mode: currentMode,
+        cloudStatus,
+        cloudUserEmail,
+        cloudError,
+        syncError,
+        clearSyncError: () => setSyncError(null),
+        signIn: cloud.signIn,
+        signUp: cloud.signUp,
+        signOut: cloud.signOut,
+        reloadCloud,
+        createBusinessCloud,
       }}
     >
       {children}
