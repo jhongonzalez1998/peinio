@@ -6,9 +6,11 @@ import {
   AppointmentStatus,
   AppState,
   Business,
+  BusinessHours,
   ClientProfile,
   IndustryType,
   LoyaltyConfig,
+  PaymentMethod,
   PermissionKey,
   PlanId,
   ServiceItem,
@@ -21,8 +23,9 @@ import {
   INDUSTRY_PRESETS,
   PLAN_DEFINITIONS,
 } from "@/data/seed";
+import { getAvailableStaff, getSlots, Slot } from "@/lib/schedule";
 
-const STORAGE_KEY = "peinio_prototype_v2";
+const STORAGE_KEY = "peinio_prototype_v3";
 
 interface CreateBusinessInput {
   name: string;
@@ -93,17 +96,50 @@ interface AppStoreContextValue {
     businessId: string,
     date: string,
     time: string,
-    durationMin: number
+    durationMin: number,
+    excludeAppointmentId?: string
   ) => StaffMember[];
+  getSlotsForDate: (opts: {
+    businessId: string;
+    date: string;
+    durationMin: number;
+    staffId?: string;
+    excludeAppointmentId?: string;
+    onlyFuture?: boolean;
+  }) => Slot[];
+  updateBusinessHours: (businessId: string, hours: BusinessHours) => void;
+  updateBusinessInfo: (
+    businessId: string,
+    patch: Partial<Pick<Business, "name" | "phone" | "address" | "city" | "tagline">>
+  ) => void;
+  updateStaffSchedule: (
+    staffId: string,
+    patch: Partial<
+      Pick<
+        StaffMember,
+        | "workingDays"
+        | "workStart"
+        | "workEnd"
+        | "breakStart"
+        | "breakEnd"
+        | "daysOff"
+        | "commissionPct"
+      >
+    >
+  ) => void;
+  updateClientNotes: (clientId: string, notes: string) => void;
+  rescheduleAppointment: (
+    appointmentId: string,
+    date: string,
+    time: string,
+    staffId?: string
+  ) => { ok: boolean; error?: string };
+  setAppointmentPayment: (appointmentId: string, method: PaymentMethod) => void;
+  markReminderSent: (appointmentId: string) => void;
   resetDemoData: () => void;
 }
 
 const AppStoreContext = createContext<AppStoreContextValue | null>(null);
-
-function toMinutes(timeStr: string): number {
-  const [h, m] = timeStr.split(":").map(Number);
-  return h * 60 + m;
-}
 
 function slugify(text: string): string {
   return text
@@ -435,35 +471,117 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     businessId: string,
     date: string,
     time: string,
-    durationMin: number
-  ): StaffMember[] => {
-    const slotStart = toMinutes(time);
-    const slotEnd = slotStart + durationMin;
-
-    const activeStaff = state.staff.filter(
-      (s) => s.businessId === businessId && s.active && s.role !== "manager"
-    );
-
-    const dayAppointments = state.appointments.filter(
-      (a) =>
-        a.businessId === businessId &&
-        a.date === date &&
-        a.status !== "cancelled"
-    );
-
-    return activeStaff.filter((member) => {
-      const workStart = toMinutes(member.workStart);
-      const workEnd = toMinutes(member.workEnd);
-      if (slotStart < workStart || slotEnd > workEnd) return false;
-
-      const memberApts = dayAppointments.filter((a) => a.staffId === member.id);
-      const hasOverlap = memberApts.some((apt) => {
-        const aptStart = toMinutes(apt.time);
-        const aptEnd = aptStart + apt.durationMin;
-        return slotStart < aptEnd && slotEnd > aptStart;
-      });
-      return !hasOverlap;
+    durationMin: number,
+    excludeAppointmentId?: string
+  ): StaffMember[] =>
+    getAvailableStaff(state, {
+      businessId,
+      date,
+      time,
+      durationMin,
+      excludeAppointmentId,
     });
+
+  const getSlotsForDate: AppStoreContextValue["getSlotsForDate"] = (opts) =>
+    getSlots(state, opts);
+
+  const updateBusinessHours = (businessId: string, hours: BusinessHours) => {
+    setState((prev) => ({
+      ...prev,
+      businesses: prev.businesses.map((b) =>
+        b.id === businessId ? { ...b, hours } : b
+      ),
+    }));
+  };
+
+  const updateBusinessInfo: AppStoreContextValue["updateBusinessInfo"] = (
+    businessId,
+    patch
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      businesses: prev.businesses.map((b) =>
+        b.id === businessId ? { ...b, ...patch } : b
+      ),
+    }));
+  };
+
+  const updateStaffSchedule: AppStoreContextValue["updateStaffSchedule"] = (
+    staffId,
+    patch
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      staff: prev.staff.map((m) => (m.id === staffId ? { ...m, ...patch } : m)),
+    }));
+  };
+
+  const updateClientNotes = (clientId: string, notes: string) => {
+    setState((prev) => ({
+      ...prev,
+      clients: prev.clients.map((c) =>
+        c.id === clientId ? { ...c, notes } : c
+      ),
+    }));
+  };
+
+  const rescheduleAppointment: AppStoreContextValue["rescheduleAppointment"] = (
+    appointmentId,
+    date,
+    time,
+    staffId
+  ) => {
+    const apt = state.appointments.find((a) => a.id === appointmentId);
+    if (!apt) return { ok: false, error: "Cita no encontrada." };
+    const free = getAvailableStaff(state, {
+      businessId: apt.businessId,
+      date,
+      time,
+      durationMin: apt.durationMin,
+      excludeAppointmentId: apt.id,
+    });
+    const target =
+      free.find((m) => m.id === (staffId ?? apt.staffId)) ??
+      (staffId ? undefined : free[0]);
+    if (!target) {
+      return { ok: false, error: "Ese horario ya no está disponible." };
+    }
+    setState((prev) => ({
+      ...prev,
+      appointments: prev.appointments.map((a) =>
+        a.id === appointmentId
+          ? {
+              ...a,
+              date,
+              time,
+              staffId: target.id,
+              status: a.status === "cancelled" ? "confirmed" : a.status,
+              reminderSentAt: undefined,
+            }
+          : a
+      ),
+    }));
+    return { ok: true };
+  };
+
+  const setAppointmentPayment = (appointmentId: string, method: PaymentMethod) => {
+    setState((prev) => ({
+      ...prev,
+      appointments: prev.appointments.map((a) =>
+        a.id === appointmentId ? { ...a, paymentMethod: method } : a
+      ),
+    }));
+  };
+
+  const markReminderSent = (appointmentId: string) => {
+    setState((prev) => ({
+      ...prev,
+      appointments: prev.appointments.map((a) =>
+        a.id === appointmentId
+          ? { ...a, reminderSentAt: new Date().toISOString() }
+          : a
+      ),
+    }));
   };
 
   const createAppointment = (
@@ -504,6 +622,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       price: service?.price ?? 20,
       status: "confirmed",
       notes: input.notes?.trim(),
+      createdAt: new Date().toISOString(),
     };
 
     setState((prev) => ({
@@ -642,6 +761,14 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         addStampToClient,
         redeemClientReward,
         getAvailableStaffForSlot,
+        getSlotsForDate,
+        updateBusinessHours,
+        updateBusinessInfo,
+        updateStaffSchedule,
+        updateClientNotes,
+        rescheduleAppointment,
+        setAppointmentPayment,
+        markReminderSent,
         resetDemoData,
       }}
     >

@@ -230,6 +230,9 @@ export function createInitialState(): AppState {
         workingDays: [1, 2, 3, 4, 5, 6],
         workStart: "09:00",
         workEnd: "19:00",
+        breakStart: "13:00",
+        breakEnd: "14:00",
+        commissionPct: 40,
         permissions: {
           view_all_agendas: true,
           manage_appointments: true,
@@ -252,6 +255,9 @@ export function createInitialState(): AppState {
         workingDays: [1, 2, 3, 4, 5, 6],
         workStart: "10:00",
         workEnd: "19:00",
+        breakStart: "13:00",
+        breakEnd: "14:00",
+        commissionPct: 40,
         permissions: {
           view_all_agendas: false,
           manage_appointments: true,
@@ -296,6 +302,9 @@ export function createInitialState(): AppState {
         workingDays: [2, 3, 4, 5, 6],
         workStart: "09:00",
         workEnd: "18:30",
+        breakStart: "13:30",
+        breakEnd: "14:30",
+        commissionPct: 45,
         permissions: {
           view_all_agendas: true,
           manage_appointments: true,
@@ -318,6 +327,9 @@ export function createInitialState(): AppState {
         workingDays: [2, 3, 4, 5, 6],
         workStart: "10:00",
         workEnd: "18:30",
+        breakStart: "13:30",
+        breakEnd: "14:30",
+        commissionPct: 45,
         permissions: {
           view_all_agendas: false,
           manage_appointments: true,

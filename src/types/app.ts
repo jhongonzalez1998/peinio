@@ -60,6 +60,10 @@ export interface StaffMember {
   workStart: string; // "09:00"
   workEnd: string; // "19:00"
   permissions: Record<PermissionKey, boolean>;
+  breakStart?: string; // "13:00" (opcional)
+  breakEnd?: string; // "14:00"
+  daysOff?: string[]; // fechas YYYY-MM-DD (vacaciones, permisos)
+  commissionPct?: number; // % del servicio que gana el especialista
 }
 
 export interface ServiceItem {
@@ -109,6 +113,19 @@ export interface Appointment {
   price: number;
   status: AppointmentStatus;
   notes?: string;
+  paymentMethod?: PaymentMethod;
+  createdAt?: string; // ISO
+  reminderSentAt?: string; // ISO
+}
+
+export type PaymentMethod = "efectivo" | "transferencia" | "tarjeta";
+
+export interface BusinessHours {
+  openDays: number[]; // 0=Dom..6=Sab
+  open: string; // "09:00"
+  close: string; // "19:00"
+  slotStepMin: number; // cada cuántos minutos se ofrece un horario
+  minNoticeMin: number; // anticipación mínima para reservar online
 }
 
 export interface Business {
@@ -122,6 +139,7 @@ export interface Business {
   address: string;
   tagline: string;
   loyalty: LoyaltyConfig;
+  hours?: BusinessHours;
 }
 
 export interface AppState {

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppStoreProvider } from "@/context/AppStoreContext";
 import { ThemeProvider } from "@/context/ThemeContext";
@@ -7,6 +7,12 @@ export const metadata: Metadata = {
   title: "Peinio | Plataforma SaaS para Barberías, Peluquerías y Salones",
   description:
     "Agenda inteligente, permisos por usuario, tarjetas de fidelización y reservas online sin registro para barberías, peluquerías y centros de estética.",
+  applicationName: "Peinio",
+  appleWebApp: { capable: true, title: "Peinio", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#065BFA",
 };
 
 const themeInitScript = `

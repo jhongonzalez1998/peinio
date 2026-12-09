@@ -15,6 +15,7 @@ import {
   ExternalLink,
   Gift,
   Lock,
+  MessageCircle,
   Plus,
   RotateCcw,
   Scissors,
@@ -25,6 +26,7 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  Wallet,
   XCircle,
 } from "lucide-react";
 import { useAppStore } from "@/context/AppStoreContext";
@@ -43,8 +45,19 @@ import {
 } from "@/types/app";
 import { LoyaltyCardVisual } from "@/components/LoyaltyCardVisual";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { CashTab } from "@/components/panel/CashTab";
+import { ScheduleTab } from "@/components/panel/ScheduleTab";
+import { ClientHistoryButton } from "@/components/panel/ClientHistory";
+import { reminderMessage, whatsappLink } from "@/lib/whatsapp";
 
-type PanelTab = "agenda" | "team" | "clients" | "loyalty" | "services";
+type PanelTab =
+  | "agenda"
+  | "team"
+  | "clients"
+  | "loyalty"
+  | "services"
+  | "cash"
+  | "schedule";
 
 const STATUS_BADGE: Record<
   AppointmentStatus,
@@ -90,6 +103,9 @@ export default function BusinessPanelPage() {
     addStampToClient,
     redeemClientReward,
     resetDemoData,
+    getSlotsForDate,
+    getAvailableStaffForSlot,
+    markReminderSent,
   } = useAppStore();
 
   const [tab, setTab] = useState<PanelTab>("agenda");
@@ -110,7 +126,7 @@ export default function BusinessPanelPage() {
   const [aptClientPhone, setAptClientPhone] = useState("");
   const [aptServiceId, setAptServiceId] = useState("");
   const [aptStaffId, setAptStaffId] = useState("");
-  const [aptTime, setAptTime] = useState("12:00");
+  const [aptTime, setAptTime] = useState("");
 
   // Quick add staff state
   const [showNewStaff, setShowNewStaff] = useState(false);
@@ -200,6 +216,21 @@ export default function BusinessPanelPage() {
     [visibleAppointments]
   );
 
+  const manualService =
+    businessServices.find((s) => s.id === aptServiceId) || businessServices[0];
+  const manualStaffId =
+    aptStaffId ||
+    businessStaff.find((s) => s.active && s.role !== "manager")?.id ||
+    "";
+  const manualSlots = getSlotsForDate({
+    businessId: activeBusiness.id,
+    date: selectedDate,
+    durationMin: manualService?.durationMin ?? 30,
+    staffId: manualStaffId,
+  })
+    .filter((slot) => slot.staff.length > 0)
+    .map((slot) => slot.time);
+
   const showMessage = (type: "ok" | "error", text: string) => {
     setFeedbackBanner({ type, text });
     setTimeout(() => setFeedbackBanner(null), 4000);
@@ -222,6 +253,25 @@ export default function BusinessPanelPage() {
     if (!srvId || !stfId || !aptClientName.trim() || !aptClientPhone.trim()) {
       return;
     }
+    if (!aptTime) {
+      showMessage("error", "Elige una hora disponible.");
+      return;
+    }
+    const srvDuration =
+      businessServices.find((s) => s.id === srvId)?.durationMin ?? 30;
+    const free = getAvailableStaffForSlot(
+      activeBusiness.id,
+      selectedDate,
+      aptTime,
+      srvDuration
+    ).some((m) => m.id === stfId);
+    if (!free) {
+      showMessage(
+        "error",
+        "Ese profesional ya tiene un turno o no trabaja en ese horario."
+      );
+      return;
+    }
     createAppointment({
       businessId: activeBusiness.id,
       serviceId: srvId,
@@ -233,6 +283,7 @@ export default function BusinessPanelPage() {
     });
     setAptClientName("");
     setAptClientPhone("");
+    setAptTime("");
     setShowNewApt(false);
     showMessage("ok", "Turno agendado correctamente.");
   };
@@ -480,6 +531,8 @@ export default function BusinessPanelPage() {
               { id: "clients", label: "Clientes", icon: Users },
               { id: "loyalty", label: "Fidelización", icon: Award },
               { id: "services", label: "Servicios & Portal", icon: Scissors },
+              { id: "schedule", label: "Horarios", icon: Clock },
+              { id: "cash", label: "Caja & Reportes", icon: Wallet },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -718,12 +771,18 @@ export default function BusinessPanelPage() {
                     ))}
                 </select>
                 <div className="flex gap-2">
-                  <input
-                    type="time"
+                  <select
                     value={aptTime}
                     onChange={(e) => setAptTime(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-900 dark:border-white/15 dark:bg-zinc-950 dark:text-white"
-                  />
+                  >
+                    <option value="">Hora…</option>
+                    {manualSlots.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
                   <button
                     type="submit"
                     className="shrink-0 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-500"
@@ -809,6 +868,34 @@ export default function BusinessPanelPage() {
 
                       {perms.manage_appointments && (
                         <div className="flex flex-wrap items-center gap-2">
+                          {perms.manage_clients &&
+                            (apt.status === "pending" ||
+                              apt.status === "confirmed") && (
+                              <a
+                                href={whatsappLink(
+                                  apt.clientPhone,
+                                  reminderMessage({
+                                    appointment: apt,
+                                    business: activeBusiness,
+                                    service: srv,
+                                    staff: stf,
+                                    manageUrl: `${typeof window !== "undefined" ? window.location.origin : ""}/cita/${apt.id}`,
+                                  })
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={() => markReminderSent(apt.id)}
+                                className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-medium ${
+                                  apt.reminderSentAt
+                                    ? "border-slate-200 text-slate-500 dark:border-white/10 dark:text-zinc-400"
+                                    : "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-200"
+                                }`}
+                                title="Abre WhatsApp con el recordatorio listo para enviar"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" />
+                                {apt.reminderSentAt ? "Recordado ✓" : "Recordar"}
+                              </a>
+                            )}
                           {apt.status === "pending" && (
                             <button
                               type="button"
@@ -1232,6 +1319,11 @@ export default function BusinessPanelPage() {
                             )}
                           </div>
 
+                          <ClientHistoryButton
+                            client={client}
+                            showMoney={perms.view_finances}
+                          />
+
                           {perms.manage_loyalty && (
                             <div className="flex items-center gap-2">
                               <button
@@ -1560,6 +1652,8 @@ export default function BusinessPanelPage() {
             </div>
           </div>
         )}
+        {tab === "schedule" && <ScheduleTab />}
+        {tab === "cash" && <CashTab />}
       </main>
 
       {/* Mobile Fixed Bottom Navigation */}
@@ -1567,7 +1661,7 @@ export default function BusinessPanelPage() {
         aria-label="Navegación móvil"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md dark:border-white/10 dark:bg-zinc-950/95 md:hidden"
       >
-        <div className="grid grid-cols-5 px-1 py-1.5">
+        <div className="grid grid-cols-7 px-0.5 py-1.5">
           {(
             [
               { id: "agenda", label: "Agenda", icon: Calendar },
@@ -1575,6 +1669,8 @@ export default function BusinessPanelPage() {
               { id: "clients", label: "Clientes", icon: Users },
               { id: "loyalty", label: "Club", icon: Award },
               { id: "services", label: "Servicios", icon: Scissors },
+              { id: "schedule", label: "Horarios", icon: Clock },
+              { id: "cash", label: "Caja", icon: Wallet },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
