@@ -11,7 +11,7 @@ export const INDUSTRY_PRESETS: Record<IndustryType, IndustryPreset> = {
   barberia: {
     id: "barberia",
     label: "Barbería",
-    businessExample: "Navaja & Co. Barber Studio",
+    businessExample: "Alonso Barbeer Shop",
     specialistSingular: "Barbero",
     specialistPlural: "Barberos",
     accentBg: "bg-blue-600",
@@ -179,8 +179,8 @@ export function createInitialState(): AppState {
     businesses: [
       {
         id: "biz-barberia-1",
-        slug: "navaja-co",
-        name: "Navaja & Co. Barber Studio",
+        slug: "alonso-barbeer",
+        name: "Alonso Barbeer Shop",
         industry: "barberia",
         plan: "pro",
         city: "Bogotá",
@@ -189,7 +189,7 @@ export function createInitialState(): AppState {
         tagline: "Cortes de precisión, ritual de barba y club de clientes frecuentes.",
         loyalty: {
           enabled: true,
-          programName: "Club Navaja Gold",
+          programName: "Club Alonso Gold",
           stampsRequired: 6,
           rewardTitle: "Corte + Barba gratis",
           cardTheme: "blue",

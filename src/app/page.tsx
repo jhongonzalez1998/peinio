@@ -460,7 +460,7 @@ export default function LandingPage() {
               Panel Administrativo
             </Link>
             <Link
-              href="/reservar/navaja-co"
+              href="/reservar/alonso-barbeer"
               className="text-slate-700 hover:text-blue-600 dark:text-zinc-300 dark:hover:text-white"
             >
               Portal Barbería
