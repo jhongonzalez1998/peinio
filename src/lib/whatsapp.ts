@@ -1,9 +1,16 @@
 import type { Appointment, Business, ServiceItem, StaffMember } from "@/types/app";
 import { formatDateLong } from "@/lib/schedule";
 
-/** Deja solo dígitos; si no trae código de país, no lo inventa. */
-export function cleanPhone(phone: string): string {
-  return phone.replace(/[^\d]/g, "");
+/**
+ * Número en formato internacional para wa.me (solo dígitos).
+ * Ecuador: 0991234567 → 593991234567. Si ya trae código de país, se respeta.
+ */
+export function cleanPhone(phone: string, defaultCountry = "593"): string {
+  const digits = phone.replace(/[^\d]/g, "");
+  if (phone.trim().startsWith("+")) return digits;
+  if (digits.startsWith("0") && digits.length === 10) return defaultCountry + digits.slice(1);
+  if (digits.length === 9 && digits.startsWith("9")) return defaultCountry + digits;
+  return digits;
 }
 
 export function whatsappLink(phone: string, text: string): string {

@@ -26,8 +26,8 @@ function OnboardingForm() {
       : "prueba_15"
   );
   const [name, setName] = useState("");
-  const [city, setCity] = useState("Bogotá");
-  const [phone, setPhone] = useState("+57 300 123 4567");
+  const [city, setCity] = useState("");
+  const [phone, setPhone] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [firstServiceName, setFirstServiceName] = useState("Corte Clásico");
   const [firstServicePrice, setFirstServicePrice] = useState(18);
@@ -216,6 +216,7 @@ function OnboardingForm() {
                 </label>
                 <input
                   value={city}
+                  placeholder="Ej: Quito"
                   onChange={(e) => setCity(e.target.value)}
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-white/15 dark:bg-zinc-950 dark:text-white dark:focus:border-blue-500"
                 />
@@ -226,6 +227,8 @@ function OnboardingForm() {
                 </label>
                 <input
                   value={phone}
+                  type="tel"
+                  placeholder="Ej: 099 123 4567"
                   onChange={(e) => setPhone(e.target.value)}
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-white/15 dark:bg-zinc-950 dark:text-white dark:focus:border-blue-500"
                 />

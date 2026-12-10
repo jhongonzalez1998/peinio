@@ -636,7 +636,7 @@ export default function ClientBookingPortalPage() {
                           required
                           value={clientPhone}
                           onChange={(e) => setClientPhone(e.target.value)}
-                          placeholder="Ej: 3005551020"
+                          placeholder="Ej: 0991234567"
                           className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-zinc-600"
                         />
                       </div>
@@ -686,7 +686,7 @@ export default function ClientBookingPortalPage() {
                   <input
                     value={lookupPhone}
                     onChange={(e) => handleLookupChange(e.target.value)}
-                    placeholder="Ej: 3005551020"
+                    placeholder="Ej: 0991234567"
                     className="w-full bg-transparent text-sm text-slate-900 focus:outline-none dark:text-white"
                   />
                 </div>

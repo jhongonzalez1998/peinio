@@ -51,7 +51,7 @@ function uid(prefix: string): string {
     : `${prefix}-${Date.now()}`;
 }
 
-const STORAGE_KEY = "peinio_prototype_v3";
+const STORAGE_KEY = "peinio_prototype_v4";
 
 interface CreateBusinessInput {
   name: string;
@@ -392,7 +392,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       industry: input.industry,
       plan: input.plan,
       city: input.city.trim() || "Ciudad",
-      phone: input.phone.trim() || "+57 300 000 0000",
+      phone: input.phone.trim(),
       address: "Dirección principal",
       tagline: preset.heroTagline,
       loyalty: {
