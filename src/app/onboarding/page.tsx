@@ -107,10 +107,6 @@ function OnboardingForm() {
             <label className="text-sm font-semibold text-slate-900 dark:text-white">
               1. ¿Cuál es el rubro de tu negocio?
             </label>
-            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-              Esto adapta automáticamente el lenguaje de la app (ej.{" "}
-              {preset.specialistPlural}, catálogo y colores).
-            </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               {(Object.keys(INDUSTRY_PRESETS) as IndustryType[]).map((key) => {
                 const item = INDUSTRY_PRESETS[key];
@@ -146,11 +142,8 @@ function OnboardingForm() {
           {/* 2. Plan */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/60">
             <label className="text-sm font-semibold text-slate-900 dark:text-white">
-              2. Elige tu plan inicial
+              2. Elige tu plan
             </label>
-            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-              Puedes cambiar de plan en cualquier momento desde el panel.
-            </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {(Object.keys(PLAN_DEFINITIONS) as PlanId[]).map((pKey) => {
                 const p = PLAN_DEFINITIONS[pKey];

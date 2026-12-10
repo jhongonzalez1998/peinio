@@ -101,7 +101,7 @@ export function CashTab() {
         <div>
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">Caja y reportes</h2>
           <p className="text-xs text-slate-500 dark:text-zinc-400">
-            Solo cuentan como ingreso los turnos marcados como completados.
+            Solo cuentan los turnos atendidos.
           </p>
         </div>
         <div className="flex gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-white/10 dark:bg-zinc-900">
@@ -216,7 +216,7 @@ export function CashTab() {
         <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Cobros del periodo</h3>
         {completed.length === 0 ? (
           <p className="mt-3 text-xs text-slate-500 dark:text-zinc-400">
-            Cuando completes turnos en la Agenda aparecerán aquí para registrar cómo pagaron.
+            Aún no hay turnos atendidos.
           </p>
         ) : (
           <div className="mt-3 divide-y divide-slate-100 dark:divide-white/5">

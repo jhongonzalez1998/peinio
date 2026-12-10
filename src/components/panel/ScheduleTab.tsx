@@ -187,9 +187,6 @@ export function ScheduleTab() {
           <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
             <Store className="h-4 w-4 text-blue-600" /> Datos del negocio
           </h2>
-          <p className="text-xs text-slate-500 dark:text-zinc-400">
-            Se muestran en la página de reservas y en los recordatorios por WhatsApp.
-          </p>
           {(
             [
               ["name", "Nombre"],
@@ -212,9 +209,6 @@ export function ScheduleTab() {
 
       <div>
         <h2 className="text-base font-semibold text-slate-900 dark:text-white">Horario de cada profesional</h2>
-        <p className="text-xs text-slate-500 dark:text-zinc-400">
-          La página de reservas solo ofrece horarios en los que la persona trabaja, no está en almuerzo ni de días libres.
-        </p>
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
         {staff.map((m) => (

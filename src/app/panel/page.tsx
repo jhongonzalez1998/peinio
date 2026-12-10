@@ -636,27 +636,21 @@ export default function BusinessPanelPage() {
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-zinc-900/60">
                 <p className="text-xs text-slate-500 dark:text-zinc-400">
-                  Turnos visibles
+                  Turnos
                 </p>
                 <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
                   {visibleAppointments.length}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-400 dark:text-zinc-500">
-                  Fecha: {selectedDate}
-                </p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-zinc-900/60">
                 <p className="text-xs text-slate-500 dark:text-zinc-400">
-                  Completados
+                  Atendidos
                 </p>
                 <p className="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
                   {
                     visibleAppointments.filter((a) => a.status === "completed")
                       .length
                   }
-                </p>
-                <p className="mt-1 text-[11px] text-slate-400 dark:text-zinc-500">
-                  Suman sello automático (reversible)
                 </p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-zinc-900/60">
@@ -669,9 +663,6 @@ export default function BusinessPanelPage() {
                     {" "}
                     / {plan.maxStaff ?? "∞"}
                   </span>
-                </p>
-                <p className="mt-1 text-[11px] text-slate-400 dark:text-zinc-500">
-                  Según plan {plan.name}
                 </p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-zinc-900/60">
@@ -688,13 +679,10 @@ export default function BusinessPanelPage() {
                     <p className="mt-1 text-2xl font-bold text-blue-600 dark:text-blue-400">
                       ${dayRevenue}
                     </p>
-                    <p className="mt-1 text-[11px] text-slate-400 dark:text-zinc-500">
-                      Permiso ver caja activo
-                    </p>
                   </>
                 ) : (
                   <p className="mt-2 text-xs text-slate-400 dark:text-zinc-500">
-                    Oculto por permisos del usuario actual.
+                    Sin permiso
                   </p>
                 )}
               </div>
@@ -979,7 +967,7 @@ export default function BusinessPanelPage() {
                                 className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-200"
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5" />
-                                Completar (+1 sello)
+                                Completar
                               </button>
                               <button
                                 type="button"
@@ -1050,12 +1038,9 @@ export default function BusinessPanelPage() {
                     {preset.specialistPlural.toLowerCase()} activos
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-                  Puedes simular cambiar de plan para probar los límites de
-                  creación de usuarios.
-                </p>
               </div>
 
+              {!isCloud && (
               <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                 {(Object.keys(PLAN_DEFINITIONS) as PlanId[]).map((pId) => {
                   const def = PLAN_DEFINITIONS[pId];
@@ -1083,6 +1068,7 @@ export default function BusinessPanelPage() {
                   );
                 })}
               </div>
+              )}
             </div>
 
             {!perms.manage_team && (
@@ -1096,7 +1082,7 @@ export default function BusinessPanelPage() {
 
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                Equipo y matriz de permisos por usuario
+                Equipo y permisos
               </h3>
               {perms.manage_team && (
                 <button
@@ -1238,13 +1224,15 @@ export default function BusinessPanelPage() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setActiveActor(member.id)}
-                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
-                      >
-                        Simular vista
-                      </button>
+                      {!isCloud && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveActor(member.id)}
+                          className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
+                        >
+                          Ver como
+                        </button>
+                      )}
                       {member.role !== "owner" && perms.manage_team && (
                         <button
                           type="button"
@@ -1432,12 +1420,8 @@ export default function BusinessPanelPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                    Configurar Tarjeta de Fidelización
+                    Tarjeta de fidelización
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">
-                    Personaliza la tarjeta digital que ven tus clientes al
-                    reservar.
-                  </p>
                 </div>
                 <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-zinc-200">
                   <input
@@ -1528,7 +1512,7 @@ export default function BusinessPanelPage() {
 
             <div className="lg:col-span-6 space-y-4">
               <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                Vista previa en vivo para el cliente
+                Vista previa
               </p>
               <LoyaltyCardVisual
                 businessName={activeBusiness.name}
@@ -1675,13 +1659,10 @@ export default function BusinessPanelPage() {
             <div className="lg:col-span-5">
               <div className="rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-50 to-white p-5 dark:from-zinc-900 dark:to-blue-950/30 space-y-4">
                 <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                  Portal público para tus clientes
+                  Tu enlace de reservas
                 </h2>
                 <p className="text-xs text-slate-600 dark:text-zinc-300">
-                  Comparte este enlace en Instagram, Google Maps o WhatsApp. Tus
-                  clientes escogen servicio, fecha, hora y el{" "}
-                  {preset.specialistSingular.toLowerCase()} disponible sin crear
-                  cuenta.
+                  Compártelo en Instagram, WhatsApp o Google Maps.
                 </p>
 
                 <div className="rounded-xl border border-slate-200 bg-white p-3 flex items-center justify-between gap-2 dark:border-white/15 dark:bg-zinc-950">

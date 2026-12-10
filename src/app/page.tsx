@@ -8,8 +8,7 @@ import {
   CalendarCheck,
   Check,
   ChevronRight,
-  ExternalLink,
-  Layers,
+  MessageCircle,
   ShieldCheck,
   Sparkles,
   Users,
@@ -38,9 +37,6 @@ export default function LandingPage() {
             <div>
               <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
                 Peinio
-              </span>
-              <span className="ml-2 hidden rounded-full border border-blue-500/20 bg-blue-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-blue-700 dark:border-white/15 dark:bg-white/5 dark:text-zinc-400 sm:inline-block">
-                Prototipo SaaS
               </span>
             </div>
           </Link>
@@ -101,14 +97,8 @@ export default function LandingPage() {
                 Administra tu negocio, equipo y reservas en un solo lugar.
               </h1>
               <p className="mt-4 max-w-2xl text-base text-slate-600 dark:text-zinc-300 sm:text-lg">
-                Con <strong className="text-blue-600 dark:text-blue-400">Peinio</strong>{" "}
-                cada negocio adapta su perfil, elige un plan según su cantidad de
-                profesionales, personaliza permisos por usuario y ofrece a sus
-                clientes reservas en segundos{" "}
-                <span className="text-slate-900 dark:text-white font-medium">
-                  sin obligarlos a crear cuenta
-                </span>
-                .
+                Agenda, clientes, equipo y caja en una sola app. Tus clientes
+                reservan en segundos, sin crear cuenta.
               </p>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
@@ -116,50 +106,17 @@ export default function LandingPage() {
                   href="/onboarding"
                   className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 hover:bg-blue-500 transition-colors"
                 >
-                  Crear cuenta para mi negocio
+                  Empezar gratis
                   <ChevronRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/panel"
                   className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-800 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 transition-colors"
                 >
-                  Explorar Panel Demo
-                </Link>
-                <Link
-                  href={`/reservar/${demoBookingSlug}`}
-                  className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-white/10 dark:text-zinc-300 dark:hover:border-white/25 dark:hover:text-white transition-colors"
-                >
-                  Ver vista cliente final
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  Ver demo
                 </Link>
               </div>
 
-              <div className="mt-8 grid grid-cols-1 gap-3 border-t border-slate-200 dark:border-white/10 pt-6 text-xs sm:grid-cols-3 sm:gap-4 sm:text-sm">
-                <div>
-                  <p className="font-semibold text-slate-900 dark:text-white">
-                    Multi-rubro
-                  </p>
-                  <p className="text-slate-500 dark:text-zinc-400">
-                    Barberos, estilistas o especialistas
-                  </p>
-                </div>
-                <div>
-                  <p className="font-semibold text-slate-900 dark:text-white">
-                    Permisos a medida
-                  </p>
-                  <p className="text-slate-500 dark:text-zinc-400">
-                    Control por rol y por usuario
-                  </p>
-                </div>
-                <div>
-                  <p className="font-semibold text-slate-900 dark:text-white">
-                    Fidelización
-                  </p>
-                  <p className="text-slate-500 dark:text-zinc-400">
-                    Tarjetas digitales con sellos
-                  </p>
-                </div>
-              </div>
             </div>
 
             {/* Interactive Industry Preview Card */}
@@ -167,10 +124,7 @@ export default function LandingPage() {
               id="rubros"
               className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-white/15 dark:bg-zinc-900/90"
             >
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                Vista previa adaptativa por rubro
-              </p>
-              <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {(Object.keys(INDUSTRY_PRESETS) as IndustryType[]).map(
                   (indKey) => {
                     const item = INDUSTRY_PRESETS[indKey];
@@ -217,24 +171,6 @@ export default function LandingPage() {
                   {preset.heroTagline}
                 </p>
 
-                <div className="mt-4 space-y-2 text-xs">
-                  <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 border border-slate-200/80 dark:border-transparent dark:bg-white/5">
-                    <span className="text-slate-500 dark:text-zinc-400">
-                      Equipo configurado:
-                    </span>
-                    <span className="font-medium text-slate-900 dark:text-white">
-                      {preset.specialistPlural} disponibles
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 border border-slate-200/80 dark:border-transparent dark:bg-white/5">
-                    <span className="text-slate-500 dark:text-zinc-400">
-                      Servicios ejemplo:
-                    </span>
-                    <span className="font-medium text-slate-700 dark:text-zinc-200 truncate max-w-[190px]">
-                      {preset.sampleServices.join(" · ")}
-                    </span>
-                  </div>
-                </div>
               </div>
 
               <div className="mt-4">
@@ -267,25 +203,20 @@ export default function LandingPage() {
       <section id="funciones" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="max-w-2xl">
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
-            Todo lo que necesitas para operar hoy y crecer mañana
+            Todo lo que tu negocio necesita
           </h2>
-          <p className="mt-2 text-sm text-slate-600 dark:text-zinc-400 sm:text-base">
-            Diseñado modularmente en Peinio para agregar funciones nuevas (caja,
-            inventario, comisiones o WhatsApp) sin rehacer la aplicación.
-          </p>
         </div>
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/60">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400">
-              <Layers className="h-5 w-5" />
+              <MessageCircle className="h-5 w-5" />
             </div>
             <h3 className="mt-4 font-semibold text-slate-900 dark:text-white">
-              Perfiles por tipo de negocio
+              Recordatorios por WhatsApp
             </h3>
             <p className="mt-1.5 text-sm text-slate-600 dark:text-zinc-400">
-              La interfaz se adapta automáticamente si eres barbería,
-              peluquería o estética, ajustando términos y catálogo.
+              Menos clientes que no llegan.
             </p>
           </div>
 
@@ -294,11 +225,10 @@ export default function LandingPage() {
               <ShieldCheck className="h-5 w-5" />
             </div>
             <h3 className="mt-4 font-semibold text-slate-900 dark:text-white">
-              Permisos personalizados
+              Equipo y permisos
             </h3>
             <p className="mt-1.5 text-sm text-slate-600 dark:text-zinc-400">
-              Define qué usuario ve solo su agenda, quién edita clientes, quién
-              otorga sellos y quién accede a ingresos.
+              Cada quien ve solo lo que le corresponde.
             </p>
           </div>
 
@@ -307,11 +237,10 @@ export default function LandingPage() {
               <Award className="h-5 w-5" />
             </div>
             <h3 className="mt-4 font-semibold text-slate-900 dark:text-white">
-              Tarjetas de fidelización
+              Tarjeta de fidelización
             </h3>
             <p className="mt-1.5 text-sm text-slate-600 dark:text-zinc-400">
-              Configura la cantidad de sellos y recompensa. Al completar un
-              turno, el cliente suma sello automático.
+              Sellos automáticos en cada visita.
             </p>
           </div>
 
@@ -320,11 +249,10 @@ export default function LandingPage() {
               <CalendarCheck className="h-5 w-5" />
             </div>
             <h3 className="mt-4 font-semibold text-slate-900 dark:text-white">
-              Agenda sin fricción
+              Reservas online
             </h3>
             <p className="mt-1.5 text-sm text-slate-600 dark:text-zinc-400">
-              El cliente entra a tu enlace único, ve qué barbero o estilista está
-              libre en su horario y reserva en segundos.
+              Tu enlace para reservar 24/7, sin crear cuenta.
             </p>
           </div>
         </div>
@@ -338,12 +266,8 @@ export default function LandingPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto">
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
-              Planes escalables según tu equipo
+              Planes
             </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-zinc-400 sm:text-base">
-              Cada plan controla el máximo de barberos, estilistas o
-              especialistas que el negocio puede activar.
-            </p>
           </div>
 
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -376,7 +300,7 @@ export default function LandingPage() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-2 text-xs text-slate-600 dark:text-zinc-400 min-h-[36px]">
+                    <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400">
                       {plan.description}
                     </p>
                     <div className="mt-4">
@@ -448,28 +372,13 @@ export default function LandingPage() {
       {/* Footer */}
       <footer className="mt-auto border-t border-slate-200 dark:border-white/10 py-8 text-center text-xs text-slate-500 dark:text-zinc-500">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6">
-          <p>
-            Peinio · Prototipo visual interactivo (datos guardados localmente en
-            tu navegador).
-          </p>
+          <p>© {new Date().getFullYear()} Peinio</p>
           <div className="flex items-center gap-4">
             <Link
               href="/panel"
               className="text-slate-700 hover:text-blue-600 dark:text-zinc-300 dark:hover:text-white"
             >
-              Panel Administrativo
-            </Link>
-            <Link
-              href="/reservar/alonso-barbeer"
-              className="text-slate-700 hover:text-blue-600 dark:text-zinc-300 dark:hover:text-white"
-            >
-              Portal Barbería
-            </Link>
-            <Link
-              href="/reservar/atelier-lumiere"
-              className="text-slate-700 hover:text-blue-600 dark:text-zinc-300 dark:hover:text-white"
-            >
-              Portal Peluquería
+              Iniciar sesión
             </Link>
           </div>
         </div>

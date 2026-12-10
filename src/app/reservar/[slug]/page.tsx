@@ -241,20 +241,18 @@ export default function ClientBookingPortalPage() {
       {/* Top Prototype Navigation */}
       <div className="border-b border-slate-200 bg-white px-4 py-2.5 text-xs dark:border-white/10 dark:bg-zinc-900/60">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2">
-          <Link
-            href="/panel"
-            className="inline-flex items-center gap-1.5 text-slate-600 hover:text-blue-600 dark:text-zinc-300 dark:hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Volver al Panel Peinio
-          </Link>
+          {!isCloud ? (
+            <Link
+              href="/panel"
+              className="inline-flex items-center gap-1.5 text-slate-600 hover:text-blue-600 dark:text-zinc-300 dark:hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Volver al panel (demo)
+            </Link>
+          ) : (
+            <span />
+          )}
           <div className="flex items-center gap-3">
-            <span className="text-slate-500 dark:text-zinc-400 hidden sm:inline">
-              Reserva pública Peinio ·{" "}
-              <strong className="text-blue-600 dark:text-blue-300">
-                Sin registro obligatorio
-              </strong>
-            </span>
             <ThemeToggle />
           </div>
         </div>
@@ -477,7 +475,7 @@ export default function ClientBookingPortalPage() {
               <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/60">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                    2. Escoge fecha y horario
+                    2. Fecha y hora
                   </h2>
                   <div className="flex flex-wrap items-center gap-2">
                     {quickDates.map((d) => (
@@ -530,7 +528,9 @@ export default function ClientBookingPortalPage() {
                   </p>
                 )}
                 <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
-                  {slotsWithAvailability.map(({ time, available }) => {
+                  {slotsWithAvailability
+                    .filter((slot) => slot.available.length > 0)
+                    .map(({ time, available }) => {
                     const isFree = available.length > 0;
                     const active = selectedTime === time;
                     return (
@@ -550,16 +550,7 @@ export default function ClientBookingPortalPage() {
                               : "border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400 dark:border-white/10 dark:bg-zinc-950/70 dark:text-zinc-200 dark:hover:border-white/30"
                         }`}
                       >
-                        <div className="text-xs font-mono">{time}</div>
-                        <div
-                          className={`text-[10px] ${
-                            active
-                              ? "text-blue-100"
-                              : "text-slate-500 dark:text-zinc-400"
-                          }`}
-                        >
-                          {isFree ? `${available.length} disp.` : "Lleno"}
-                        </div>
+                        <div className="text-sm font-mono">{time}</div>
                       </button>
                     );
                   })}
@@ -570,8 +561,7 @@ export default function ClientBookingPortalPage() {
               {selectedTime && (
                 <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/60">
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                    3. Elige tu {preset.specialistSingular.toLowerCase()}{" "}
-                    disponible a las {selectedTime}
+                    3. ¿Con quién?
                   </h2>
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
                     {availableStaffForSelectedTime.map((member) => {
@@ -612,11 +602,10 @@ export default function ClientBookingPortalPage() {
                 <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/60 space-y-4">
                   <div>
                     <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                      4. Tus datos rápidos (sin crear cuenta)
+                      4. Tus datos
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-zinc-400">
-                      Con tu número de WhatsApp vinculamos tus turnos y tu
-                      tarjeta de fidelización.
+                      No necesitas crear cuenta.
                     </p>
                   </div>
 
