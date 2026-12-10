@@ -64,6 +64,8 @@ export interface StaffMember {
   breakEnd?: string; // "14:00"
   daysOff?: string[]; // fechas YYYY-MM-DD (vacaciones, permisos)
   commissionPct?: number; // % del servicio que gana el especialista
+  hasAccount?: boolean; // modo nube: ya inicia sesión con su cuenta
+  inviteToken?: string; // modo nube: código para unirse al negocio
 }
 
 export interface ServiceItem {
@@ -141,6 +143,8 @@ export interface Business {
   tagline: string;
   loyalty: LoyaltyConfig;
   hours?: BusinessHours;
+  logoUrl?: string;
+  trialEndsAt?: string; // ISO
 }
 
 export interface AppState {

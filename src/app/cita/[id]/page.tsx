@@ -26,6 +26,7 @@ import {
 } from "@/lib/schedule";
 import { whatsappLink } from "@/lib/whatsapp";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { BusinessLogo } from "@/components/BusinessLogo";
 
 const card =
   "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/60";
@@ -122,10 +123,13 @@ export default function ManageAppointmentPage() {
       </header>
 
       <main className="mx-auto max-w-xl space-y-4 px-4 py-6">
-        <div>
-          <p className="text-xs text-slate-500 dark:text-zinc-400">Tu cita</p>
-          <h1 className="text-xl font-bold">{business.name}</h1>
-          <p className={`mt-1 text-sm font-semibold ${status.cls}`}>{status.label}</p>
+        <div className="flex items-center gap-3">
+          <BusinessLogo url={business.logoUrl} name={business.name} size={52} />
+          <div>
+            <p className="text-xs text-slate-500 dark:text-zinc-400">Tu cita</p>
+            <h1 className="text-xl font-bold">{business.name}</h1>
+            <p className={`mt-0.5 text-sm font-semibold ${status.cls}`}>{status.label}</p>
+          </div>
         </div>
 
         {message && (

@@ -170,7 +170,13 @@ interface AppStoreContextValue {
   syncError: string | null;
   clearSyncError: () => void;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<{ needsConfirmation: boolean }>;
+  signUp: (
+    email: string,
+    password: string,
+    redirectPath?: string
+  ) => Promise<{ needsConfirmation: boolean }>;
+  acceptInvite: (token: string) => Promise<void>;
+  uploadBusinessLogo: (file: File) => Promise<{ ok: boolean; error?: string }>;
   signOut: () => Promise<void>;
   reloadCloud: () => Promise<void>;
   createBusinessCloud: (input: CreateBusinessInput) => Promise<void>;
@@ -527,7 +533,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       staff: [...prev.staff, newMember],
     }));
-    sync(() => cloud.insertStaffCloud(newMember));
+    sync(async () => {
+      await cloud.insertStaffCloud(newMember);
+      await reloadCloud(); // trae el código de invitación generado por la base de datos
+    });
 
     return { ok: true };
   };
@@ -937,6 +946,42 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     await reloadCloud();
   };
 
+  const acceptInvite = async (token: string) => {
+    await cloud.acceptInviteCloud(token);
+    await reloadCloud();
+  };
+
+  const uploadBusinessLogo = async (
+    file: File
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!file.type.startsWith("image/")) return { ok: false, error: "Elige una imagen." };
+    if (file.size > 2 * 1024 * 1024)
+      return { ok: false, error: "La imagen debe pesar menos de 2 MB." };
+    const businessId = activeBusiness.id;
+    try {
+      let url: string;
+      if (mode === "cloud") {
+        url = await cloud.uploadLogoCloud(businessId, file);
+      } else {
+        url = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+          reader.readAsDataURL(file);
+        });
+      }
+      setState((prev) => ({
+        ...prev,
+        businesses: prev.businesses.map((b) =>
+          b.id === businessId ? { ...b, logoUrl: url } : b
+        ),
+      }));
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: cloud.friendlyError(e) };
+    }
+  };
+
   const resetDemoData = () => {
     if (mode === "cloud") return;
     const fresh = createInitialState();
@@ -990,6 +1035,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         signOut: cloud.signOut,
         reloadCloud,
         createBusinessCloud,
+        acceptInvite,
+        uploadBusinessLogo,
       }}
     >
       {children}

@@ -13,9 +13,14 @@ const input =
 
 function LoginForm() {
   const router = useRouter();
-  const next = useSearchParams().get("next") || "/panel";
+  const params = useSearchParams();
+  const rawNext = params.get("next") || "/panel";
+  // Solo rutas internas, para no redirigir a sitios externos
+  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/panel";
   const { signIn, signUp, cloudStatus } = useAppStore();
-  const [tab, setTab] = useState<"login" | "signup">("login");
+  const [tab, setTab] = useState<"login" | "signup">(
+    params.get("tab") === "signup" ? "signup" : "login"
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,12 +45,12 @@ function LoginForm() {
         await signIn(email.trim(), password);
         router.push(next);
       } else {
-        const { needsConfirmation } = await signUp(email.trim(), password);
+        const { needsConfirmation } = await signUp(email.trim(), password, next);
         if (needsConfirmation) {
           setInfo("Te enviamos un correo para activar tu cuenta. Ábrelo y vuelve a iniciar sesión.");
           setTab("login");
         } else {
-          router.push("/onboarding");
+          router.push(next === "/panel" ? "/onboarding" : next);
         }
       }
     } catch (err) {

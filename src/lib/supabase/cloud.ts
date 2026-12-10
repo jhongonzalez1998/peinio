@@ -46,11 +46,11 @@ export async function signIn(email: string, password: string) {
   if (error) throw new Error(friendlyError(error));
 }
 
-export async function signUp(email: string, password: string) {
+export async function signUp(email: string, password: string, redirectPath = "/panel") {
   const { data, error } = await sb().auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${window.location.origin}/panel` },
+    options: { emailRedirectTo: `${window.location.origin}${redirectPath}` },
   });
   if (error) throw new Error(friendlyError(error));
   return { needsConfirmation: !data.session };
@@ -343,4 +343,34 @@ export async function rescheduleByTokenCloud(
       p_staff: staffId ?? null,
     })
   );
+}
+
+/* ---------------- Invitaciones y logo ---------------- */
+
+export async function getInviteCloud(token: string) {
+  const rows = await check(sb().rpc("get_invite", { p_token: token }));
+  return ((rows as any[])[0] ?? null) as null | {
+    business_name: string;
+    staff_name: string;
+    role_label: string;
+    already_used: boolean;
+  };
+}
+
+export async function acceptInviteCloud(token: string) {
+  await check(sb().rpc("accept_invite", { p_token: token }));
+}
+
+export async function uploadLogoCloud(businessId: string, file: File): Promise<string> {
+  const ext = (file.name.split(".").pop() || "png").toLowerCase();
+  const path = `${businessId}/logo-${Date.now()}.${ext}`;
+  const { error } = await sb().storage.from("logos").upload(path, file, {
+    upsert: true,
+    contentType: file.type,
+    cacheControl: "3600",
+  });
+  if (error) throw new Error(friendlyError(error));
+  const url = sb().storage.from("logos").getPublicUrl(path).data.publicUrl;
+  await updateBusinessCloud(businessId, { logo_url: url });
+  return url;
 }

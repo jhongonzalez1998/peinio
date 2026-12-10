@@ -7,6 +7,7 @@ import { formatLocalDate } from "@/data/seed";
 import { getHours, WEEKDAYS } from "@/lib/schedule";
 import type { StaffMember } from "@/types/app";
 import { panelCard, panelInput, panelLabel } from "./ui";
+import { BusinessLogo } from "@/components/BusinessLogo";
 
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -127,6 +128,41 @@ function StaffScheduleCard({ member }: { member: StaffMember }) {
   );
 }
 
+function LogoUploader() {
+  const { activeBusiness, uploadBusinessLogo } = useAppStore();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <div className="flex items-center gap-4">
+      <BusinessLogo url={activeBusiness.logoUrl} name={activeBusiness.name} size={64} />
+      <div className="space-y-1">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-zinc-200 dark:hover:bg-white/10">
+          {busy ? "Subiendo…" : activeBusiness.logoUrl ? "Cambiar logo" : "Subir logo"}
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            disabled={busy}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              setBusy(true);
+              setError("");
+              const res = await uploadBusinessLogo(file);
+              setBusy(false);
+              if (!res.ok) setError(res.error ?? "No se pudo subir.");
+            }}
+          />
+        </label>
+        <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+          {error || "PNG o JPG cuadrado, máx. 2 MB."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function ScheduleTab() {
   const { state, activeBusiness, activeActor, updateBusinessHours, updateBusinessInfo } = useAppStore();
   const hours = getHours(activeBusiness);
@@ -187,6 +223,7 @@ export function ScheduleTab() {
           <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
             <Store className="h-4 w-4 text-blue-600" /> Datos del negocio
           </h2>
+          <LogoUploader />
           {(
             [
               ["name", "Nombre"],

@@ -49,6 +49,8 @@ import { CashTab } from "@/components/panel/CashTab";
 import { ScheduleTab } from "@/components/panel/ScheduleTab";
 import { ClientHistoryButton } from "@/components/panel/ClientHistory";
 import { PanelGate } from "@/components/panel/PanelGate";
+import { InviteButton } from "@/components/panel/InviteButton";
+import { TrialBanner } from "@/components/panel/TrialBanner";
 import { reminderMessage, whatsappLink } from "@/lib/whatsapp";
 
 type PanelTab =
@@ -478,6 +480,7 @@ export default function BusinessPanelPage() {
 
         </>
       )}
+      {isCloud && <TrialBanner business={activeBusiness} />}
       {isCloud && syncError && (
         <div className="border-b border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs text-rose-700 dark:text-rose-300 sm:px-6">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
@@ -1224,6 +1227,22 @@ export default function BusinessPanelPage() {
                     </div>
 
                     <div className="flex items-center gap-2">
+                      {isCloud &&
+                        perms.manage_team &&
+                        member.role !== "owner" &&
+                        !member.hasAccount &&
+                        member.inviteToken && (
+                          <InviteButton
+                            name={member.name}
+                            businessName={activeBusiness.name}
+                            token={member.inviteToken}
+                          />
+                        )}
+                      {isCloud && member.hasAccount && member.role !== "owner" && (
+                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                          Con acceso
+                        </span>
+                      )}
                       {!isCloud && (
                         <button
                           type="button"

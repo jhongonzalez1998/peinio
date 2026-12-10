@@ -140,6 +140,12 @@ function OnboardingForm() {
           </div>
 
           {/* 2. Plan */}
+          {useCloud ? (
+            <div className="rounded-2xl border border-blue-500/30 bg-blue-500/10 p-5 text-sm text-blue-800 dark:text-blue-200">
+              <p className="font-semibold">2. Empiezas con 15 días gratis</p>
+              <p className="mt-1 text-xs opacity-80">Sin tarjeta. Al terminar eliges el plan que te sirva.</p>
+            </div>
+          ) : (
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/60">
             <label className="text-sm font-semibold text-slate-900 dark:text-white">
               2. Elige tu plan
@@ -179,6 +185,7 @@ function OnboardingForm() {
               })}
             </div>
           </div>
+          )}
 
           {/* 3. Business & Owner details */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/60 space-y-4">

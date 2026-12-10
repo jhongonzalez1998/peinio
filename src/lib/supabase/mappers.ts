@@ -59,6 +59,8 @@ export function businessFromRow(r: Row): Business {
     tagline: r.tagline ?? "",
     loyalty: r.loyalty as LoyaltyConfig,
     hours: { ...DEFAULT_HOURS, ...((r.hours as BusinessHours) ?? {}) },
+    logoUrl: r.logo_url ?? undefined,
+    trialEndsAt: r.trial_ends_at ?? undefined,
   };
 }
 
@@ -82,6 +84,8 @@ export function staffFromRow(r: Row, businessId?: string): StaffMember {
     breakEnd: hhmm(r.break_end),
     daysOff: r.days_off ?? [],
     commissionPct: r.commission_pct != null ? Number(r.commission_pct) : 0,
+    hasAccount: r.user_id !== undefined ? Boolean(r.user_id) : undefined,
+    inviteToken: r.invite_token ?? undefined,
     permissions: Object.fromEntries(
       ALL_PERMS.map((k) => [k, isOwner ? true : Boolean(perms[k])])
     ) as Record<PermissionKey, boolean>,

@@ -19,8 +19,9 @@ Conectado: login/registro (`/login`), creación del negocio en la nube, panel co
 datos reales (sin sesión se puede ver la demo), reservas públicas y gestión de
 citas por token. Migraciones: `supabase/schema.sql` y `supabase/002_onboarding_y_portal.sql`.
 
-Pendiente: invitar al personal para que inicie sesión con su propia cuenta
-(hoy el dueño los agrega, pero ellos aún no tienen acceso).
+También: invitaciones al personal (`/unirse/[token]`), logo del negocio (Storage
+`logos`) y prueba de 15 días obligatoria; el plan solo lo cambia el sistema de
+pagos. Migración: `supabase/003_invitaciones_logo_prueba.sql`.
 
 ### Configuración original
 

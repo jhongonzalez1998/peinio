@@ -11,7 +11,6 @@ import {
   Clock,
   MapPin,
   Phone,
-  Scissors,
   Search,
   Sparkles,
   User,
@@ -20,6 +19,7 @@ import { useAppStore } from "@/context/AppStoreContext";
 import { formatLocalDate, INDUSTRY_PRESETS } from "@/data/seed";
 import { LoyaltyCardVisual } from "@/components/LoyaltyCardVisual";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { BusinessLogo } from "@/components/BusinessLogo";
 import { Appointment, ClientProfile } from "@/types/app";
 import { usePortal } from "@/lib/usePortal";
 import { bookCloud, friendlyError, loyaltyByPhoneCloud } from "@/lib/supabase/cloud";
@@ -263,11 +263,12 @@ export default function ClientBookingPortalPage() {
         <div className="mx-auto max-w-4xl">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3.5">
-              <div
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-md ${preset.accentBg}`}
-              >
-                <Scissors className="h-6 w-6" />
-              </div>
+              <BusinessLogo
+                url={business.logoUrl}
+                name={business.name}
+                accentBg={preset.accentBg}
+                size={56}
+              />
               <div>
                 <span
                   className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${preset.badgeBg}`}
